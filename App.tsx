@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppNavigator, {
   navigateToVerificationResult,
 } from './src/navigation/AppNavigator';
+import OfflineBanner from './src/components/OfflineBanner';
 import { VerificationResult } from './src/types/document';
 import { useAppState } from './src/utils/useAppState';
 
@@ -53,6 +54,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <OfflineBanner />
       <AppNavigator />
     </SafeAreaProvider>
   );

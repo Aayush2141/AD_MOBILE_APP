@@ -7,11 +7,15 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import NetInfo from '@react-native-community/netinfo';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { VerificationJobStatus } from '../types/document';
 import { verifyDocument } from '../services/verificationService';
-import { saveHistoryEntry } from '../services/historyStorage';
+import {
+  saveFailedHistoryEntry,
+  saveHistoryEntry,
+} from '../services/historyStorage';
 import { clearDraft } from '../services/draftStorage';
 import { notifyVerificationComplete } from '../services/notifications';
 import { useAppState } from '../utils/useAppState';
@@ -42,6 +46,7 @@ export default function ProcessingScreen({ navigation, route }: Props) {
   const [status, setStatus] = useState<VerificationJobStatus>('uploading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const runIdRef = useRef(0);
+  const jobIdRef = useRef(`ver-${Date.now()}`);
   const appState = useAppState();
   const appStateRef = useRef(appState);
 
@@ -55,7 +60,13 @@ export default function ProcessingScreen({ navigation, route }: Props) {
     setStatus('uploading');
 
     try {
+      const netState = await NetInfo.fetch();
+      if (netState.isConnected === false) {
+        throw new Error('No internet connection. Saved to history for retry.');
+      }
+
       const result = await verifyDocument(documentType, file, biodata, {
+        verificationId: jobIdRef.current,
         onProgress: (nextStatus) => {
           if (runIdRef.current === currentRunId) {
             setStatus(nextStatus);
@@ -65,18 +76,28 @@ export default function ProcessingScreen({ navigation, route }: Props) {
 
       if (runIdRef.current !== currentRunId) return;
 
-      await saveHistoryEntry(result, file.name, file.uri);
+      await saveHistoryEntry(result, file.name, file.uri, file.mimeType);
       await clearDraft();
       await notifyVerificationComplete(result, appStateRef.current !== 'active');
       navigation.replace('Result', { result });
     } catch (err) {
       if (runIdRef.current !== currentRunId) return;
-      setStatus('failed');
-      setErrorMessage(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Verification failed. Please try again.',
-      );
+          : 'Verification failed. Please try again.';
+      setStatus('failed');
+      setErrorMessage(msg);
+
+      await saveFailedHistoryEntry({
+        id: jobIdRef.current,
+        documentType,
+        fileName: file.name,
+        fileUri: file.uri,
+        fileMimeType: file.mimeType,
+        biodata,
+        errorMessage: msg,
+      });
     }
   }, [biodata, documentType, file, navigation]);
 

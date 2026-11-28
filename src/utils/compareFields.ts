@@ -135,6 +135,7 @@ export function compareFields(
   extractedFields: ExtractedField[],
   documentType: DocumentType,
   processingTimeMs = 0,
+  verificationId?: string,
 ): VerificationResult {
   const evaluatedFields: ExtractedField[] = extractedFields.map((field) => {
     let matchesBiodata = field.matchesBiodata;
@@ -177,7 +178,7 @@ export function compareFields(
       : 'mismatch';
 
   return {
-    id: `ver-${Date.now()}`,
+    id: verificationId ?? `ver-${Date.now()}`,
     documentType,
     status,
     extractedFields: evaluatedFields,

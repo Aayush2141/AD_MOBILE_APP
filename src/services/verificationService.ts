@@ -56,6 +56,8 @@ export interface VerifyDocumentOptions {
   onProgress?: (status: VerificationJobStatus) => void;
   /** Optional override for deterministic testing/retries */
   simulateFailureChance?: number;
+  /** Reuse an existing verification id when retrying a failed job */
+  verificationId?: string;
 }
 
 /**
@@ -68,7 +70,7 @@ export async function verifyDocument(
   biodata: Biodata,
   options: VerifyDocumentOptions = {},
 ): Promise<VerificationResult> {
-  const { onProgress, simulateFailureChance = 0.15 } = options;
+  const { onProgress, simulateFailureChance = 0.15, verificationId } = options;
   const startTime = Date.now();
 
   if (USE_MOCK) {
@@ -93,6 +95,7 @@ export async function verifyDocument(
       extractedFields,
       documentType,
       Date.now() - startTime,
+      verificationId,
     );
     onProgress?.('done');
     return result;
@@ -124,6 +127,7 @@ export async function verifyDocument(
       extractedFields,
       documentType,
       apiResponse.processingTimeMs ?? Date.now() - startTime,
+      verificationId,
     );
     onProgress?.('done');
     return result;

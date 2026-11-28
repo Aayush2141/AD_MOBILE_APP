@@ -101,8 +101,11 @@ export default function HomeScreen({ navigation }: Props) {
             </Text>
 
             {recentEntries.map((entry) => {
+              const isFailed = entry.status === 'failed';
               const allMatched =
-                entry.totalFields > 0 && entry.matchedFields === entry.totalFields;
+                !isFailed &&
+                entry.totalFields > 0 &&
+                entry.matchedFields === entry.totalFields;
 
               return (
                 <View key={entry.id} style={styles.historyRow}>
@@ -111,24 +114,34 @@ export default function HomeScreen({ navigation }: Props) {
                       {entry.documentType.toUpperCase()} • {entry.fileName}
                     </Text>
                     <Text style={styles.historySub}>
-                      {entry.matchedFields}/{entry.totalFields} fields matched •{' '}
-                      {new Date(entry.timestamp).toLocaleDateString()}
+                      {isFailed
+                        ? 'Failed — open History to retry'
+                        : `${entry.matchedFields}/${entry.totalFields} fields matched`}{' '}
+                      • {new Date(entry.timestamp).toLocaleDateString()}
                     </Text>
                   </View>
 
                   <View
                     style={[
                       styles.badge,
-                      allMatched ? styles.badgeMatch : styles.badgeMismatch,
+                      isFailed
+                        ? styles.badgeFailed
+                        : allMatched
+                        ? styles.badgeMatch
+                        : styles.badgeMismatch,
                     ]}
                   >
                     <Text
                       style={[
                         styles.badgeText,
-                        allMatched ? styles.badgeTextMatch : styles.badgeTextMismatch,
+                        isFailed
+                          ? styles.badgeTextFailed
+                          : allMatched
+                          ? styles.badgeTextMatch
+                          : styles.badgeTextMismatch,
                       ]}
                     >
-                      {allMatched ? 'Matched' : 'Mismatch'}
+                      {isFailed ? 'Failed' : allMatched ? 'Matched' : 'Mismatch'}
                     </Text>
                   </View>
                 </View>
@@ -328,6 +341,9 @@ const styles = StyleSheet.create({
   badgeMismatch: {
     backgroundColor: colors.warning + '24',
   },
+  badgeFailed: {
+    backgroundColor: colors.error + '20',
+  },
   badgeText: {
     fontSize: fontSizes.xs,
     fontWeight: fontWeights.semiBold,
@@ -337,5 +353,8 @@ const styles = StyleSheet.create({
   },
   badgeTextMismatch: {
     color: colors.warning,
+  },
+  badgeTextFailed: {
+    color: colors.error,
   },
 });

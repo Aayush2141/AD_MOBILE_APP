@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -11,7 +12,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HistoryStackParamList } from '../navigation/AppNavigator';
-import { HistoryEntry, loadHistory } from '../services/historyStorage';
+import {
+  HistoryEntry,
+  loadHistory,
+  saveFailedHistoryEntry,
+  saveHistoryEntry,
+} from '../services/historyStorage';
+import { verifyDocument } from '../services/verificationService';
+import { useNetworkStatus } from '../utils/useNetworkStatus';
 import Button from '../components/Button';
 import {
   borderRadius,
@@ -25,12 +33,15 @@ type Props = NativeStackScreenProps<HistoryStackParamList, 'HistoryList'>;
 
 /**
  * HistoryScreen — lists all past verifications using FlatList
- * with loading, empty, and error states.
+ * with loading, empty, error, and failed-item retry / re-sync states.
  */
 export default function HistoryScreen({ navigation }: Props) {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [retryingIds, setRetryingIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { isConnected, isOffline } = useNetworkStatus();
+  const wasOfflineRef = useRef(false);
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -51,6 +62,79 @@ export default function HistoryScreen({ navigation }: Props) {
       fetchHistory();
     }, [fetchHistory]),
   );
+
+  const retrySingleEntry = useCallback(async (entry: HistoryEntry) => {
+    if (!entry.biodata || !entry.fileUri) {
+      Alert.alert('Cannot Retry', 'Original document details are unavailable.');
+      return;
+    }
+
+    setRetryingIds((prev) => [...prev, entry.id]);
+    try {
+      const result = await verifyDocument(
+        entry.documentType,
+        {
+          uri: entry.fileUri,
+          name: entry.fileName,
+          mimeType: entry.fileMimeType ?? 'application/pdf',
+        },
+        entry.biodata,
+        { verificationId: entry.id, simulateFailureChance: 0 },
+      );
+      await saveHistoryEntry(
+        result,
+        entry.fileName,
+        entry.fileUri,
+        entry.fileMimeType,
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Retry failed. Please try again.';
+      await saveFailedHistoryEntry({
+        id: entry.id,
+        documentType: entry.documentType,
+        fileName: entry.fileName,
+        fileUri: entry.fileUri,
+        fileMimeType: entry.fileMimeType ?? 'application/pdf',
+        biodata: entry.biodata,
+        errorMessage: msg,
+      });
+    } finally {
+      setRetryingIds((prev) => prev.filter((id) => id !== entry.id));
+      await fetchHistory();
+    }
+  }, [fetchHistory]);
+
+  const failedEntries = entries.filter((item) => item.status === 'failed');
+
+  const retryAllFailed = useCallback(async () => {
+    if (isOffline) {
+      Alert.alert('Offline', 'Reconnect to the internet to retry failed items.');
+      return;
+    }
+    for (const entry of failedEntries) {
+      await retrySingleEntry(entry);
+    }
+  }, [failedEntries, isOffline, retrySingleEntry]);
+
+  // Offer to re-sync when connection returns while failed items exist
+  useEffect(() => {
+    if (isOffline) {
+      wasOfflineRef.current = true;
+      return;
+    }
+    if (wasOfflineRef.current && isConnected && failedEntries.length > 0) {
+      wasOfflineRef.current = false;
+      Alert.alert(
+        'Back Online',
+        `You have ${failedEntries.length} failed verification(s). Retry them now?`,
+        [
+          { text: 'Later', style: 'cancel' },
+          { text: 'Retry all', onPress: () => retryAllFailed() },
+        ],
+      );
+    }
+  }, [failedEntries.length, isConnected, isOffline, retryAllFailed]);
 
   if (loading) {
     return (
@@ -79,6 +163,25 @@ export default function HistoryScreen({ navigation }: Props) {
         contentContainerStyle={
           entries.length === 0 ? styles.emptyContainer : styles.listContainer
         }
+        ListHeaderComponent={
+          failedEntries.length > 0 && isConnected ? (
+            <View style={styles.retryAllBanner}>
+              <Text style={styles.retryAllText}>
+                {failedEntries.length} failed verification(s) pending
+              </Text>
+              <Pressable
+                onPress={retryAllFailed}
+                style={({ pressed }) => [
+                  styles.retryAllBtn,
+                  pressed && styles.rowPressed,
+                ]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.retryAllBtnText}>Retry all</Text>
+              </Pressable>
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>No verification history</Text>
@@ -88,8 +191,12 @@ export default function HistoryScreen({ navigation }: Props) {
           </View>
         }
         renderItem={({ item }) => {
+          const isFailed = item.status === 'failed';
+          const isRetrying = retryingIds.includes(item.id);
           const allMatched =
-            item.totalFields > 0 && item.matchedFields === item.totalFields;
+            !isFailed &&
+            item.totalFields > 0 &&
+            item.matchedFields === item.totalFields;
 
           return (
             <Pressable
@@ -102,26 +209,45 @@ export default function HistoryScreen({ navigation }: Props) {
                   {item.documentType.toUpperCase()} • {item.fileName}
                 </Text>
                 <Text style={styles.rowSub}>
-                  {item.matchedFields}/{item.totalFields} fields matched •{' '}
-                  {new Date(item.timestamp).toLocaleString()}
+                  {isFailed
+                    ? item.errorMessage ?? 'Verification failed'
+                    : `${item.matchedFields}/${item.totalFields} fields matched`}{' '}
+                  • {new Date(item.timestamp).toLocaleDateString()}
                 </Text>
               </View>
 
-              <View
-                style={[
-                  styles.badge,
-                  allMatched ? styles.badgeMatch : styles.badgeMismatch,
-                ]}
-              >
-                <Text
+              {isFailed ? (
+                <Pressable
+                  onPress={() => retrySingleEntry(item)}
+                  disabled={isRetrying || isOffline}
+                  style={({ pressed }) => [
+                    styles.retryBtn,
+                    (isRetrying || isOffline) && styles.retryBtnDisabled,
+                    pressed && styles.rowPressed,
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.retryBtnText}>
+                    {isRetrying ? 'Retrying…' : 'Retry'}
+                  </Text>
+                </Pressable>
+              ) : (
+                <View
                   style={[
-                    styles.badgeText,
-                    allMatched ? styles.badgeTextMatch : styles.badgeTextMismatch,
+                    styles.badge,
+                    allMatched ? styles.badgeMatch : styles.badgeMismatch,
                   ]}
                 >
-                  {allMatched ? 'Matched' : 'Mismatch'}
-                </Text>
-              </View>
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      allMatched ? styles.badgeTextMatch : styles.badgeTextMismatch,
+                    ]}
+                  >
+                    {allMatched ? 'Matched' : 'Mismatch'}
+                  </Text>
+                </View>
+              )}
             </Pressable>
           );
         }}
@@ -167,6 +293,35 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: spacing.lg,
+  },
+  retryAllBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.error + '14',
+    borderColor: colors.error,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  retryAllText: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semiBold,
+    color: colors.error,
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  retryAllBtn: {
+    backgroundColor: colors.error,
+    paddingVertical: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.sm,
+  },
+  retryAllBtnText: {
+    color: colors.white,
+    fontSize: fontSizes.xs,
+    fontWeight: fontWeights.bold,
   },
   emptyCard: {
     backgroundColor: colors.surface,
@@ -235,5 +390,19 @@ const styles = StyleSheet.create({
   },
   badgeTextMismatch: {
     color: colors.warning,
+  },
+  retryBtn: {
+    backgroundColor: colors.error,
+    paddingVertical: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.sm,
+  },
+  retryBtnDisabled: {
+    opacity: 0.5,
+  },
+  retryBtnText: {
+    color: colors.white,
+    fontSize: fontSizes.xs,
+    fontWeight: fontWeights.bold,
   },
 });
