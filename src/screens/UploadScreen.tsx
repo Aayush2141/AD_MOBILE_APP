@@ -15,24 +15,21 @@ import { DocumentType } from '../types/document';
 import DocumentTypeCard, { ALL_DOCUMENT_TYPES } from '../components/DocumentTypeCard';
 import Button from '../components/Button';
 import { pickDocument, pickImage, takePhoto, PickedFile } from '../services/filePicker';
-import { verifyDocument } from '../services/verificationService';
-import { saveHistoryEntry } from '../services/historyStorage';
-import { clearDraft, loadDraft, saveDraft } from '../services/draftStorage';
+import { loadDraft, saveDraft } from '../services/draftStorage';
 import { colors, fontSizes, fontWeights, spacing, borderRadius } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
 
 /**
  * UploadScreen — two-step form:
- *   Step 1 (Commit 5): select document type
- *   Step 2 (Commit 6): pick or capture the actual file
- *   Step 3 (Commit 7): run mock verification, navigate to ResultScreen
+ *   Step 1: select document type
+ *   Step 2: pick or capture the actual file
+ *   "Continue" opens PreviewScreen so the user can confirm before verifying.
  */
 export default function UploadScreen({ navigation, route }: Props) {
   const { biodata } = route.params;
   const [selectedType, setSelectedType] = useState<DocumentType | null>(null);
   const [pickedFile, setPickedFile] = useState<PickedFile | null>(null);
-  const [loading, setLoading] = useState(false);
 
   // Restore saved document type from draft if present
   useEffect(() => {
@@ -69,27 +66,15 @@ export default function UploadScreen({ navigation, route }: Props) {
     if (file) setPickedFile(file);
   };
 
-  // ── Continue: run mock verification ─────────────────────────────────────
+  // ── Continue: open PreviewScreen before verifying ───────────────────────
 
-  const handleContinue = async () => {
+  const handleContinue = () => {
     if (!selectedType || !pickedFile) return;
-
-    try {
-      setLoading(true);
-      const result = await verifyDocument(selectedType, pickedFile, biodata);
-      await saveHistoryEntry(result, pickedFile.name, pickedFile.uri);
-      await clearDraft();
-      // Navigate to ResultScreen, passing the result via params
-      navigation.navigate('Result', { result });
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Verification failed. Please try again.';
-      Alert.alert('Verification Error', message);
-    } finally {
-      setLoading(false);
-    }
+    navigation.navigate('Preview', {
+      biodata,
+      documentType: selectedType,
+      file: pickedFile,
+    });
   };
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -163,12 +148,11 @@ export default function UploadScreen({ navigation, route }: Props) {
         </View>
       )}
 
-      {/* ── Continue / loading ── */}
+      {/* ── Continue ── */}
       <Button
-        label={loading ? 'Verifying…' : 'Continue'}
+        label="Preview & Continue"
         onPress={handleContinue}
         disabled={!canContinue}
-        loading={loading}
         style={styles.continueButton}
       />
       </ScrollView>

@@ -1,25 +1,52 @@
 /**
- * filePicker.ts — thin wrappers around expo-document-picker and
- * expo-image-picker. Returns a normalised { uri, name, mimeType } object
- * so the rest of the app doesn't depend on the library's raw result shape.
- *
- * No upload or processing happens here — this is purely the "pick a file" step.
+ * filePicker.ts — thin wrappers around expo-document-picker,
+ * expo-image-picker, and expo-file-system persistence.
  */
 
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Alert } from 'react-native';
+import {
+  ensureCameraPermission,
+  ensureMediaLibraryPermission,
+} from './permissions';
 
-/** Normalised file descriptor returned by both picker functions. */
+/** Normalised file descriptor returned by all picker functions. */
 export interface PickedFile {
   uri: string;
   name: string;
   mimeType: string;
 }
 
-// ---------------------------------------------------------------------------
-// PDF / document picker
-// ---------------------------------------------------------------------------
+/**
+ * Copies a picked file from its temporary OS cache URI (which the OS may
+ * evict at any time) into FileSystem.documentDirectory so the persisted
+ * path remains valid when opened later from verification history.
+ */
+export async function persistPickedFile(file: PickedFile): Promise<PickedFile> {
+  const baseDir = FileSystem.documentDirectory;
+  if (!baseDir) {
+    return file;
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const destUri = `${baseDir}doc_${Date.now()}_${safeName}`;
+
+  try {
+    await FileSystem.copyAsync({
+      from: file.uri,
+      to: destUri,
+    });
+    return {
+      ...file,
+      uri: destUri,
+    };
+  } catch (err) {
+    console.warn('[filePicker] persistPickedFile failed, using original URI:', err);
+    return file;
+  }
+}
 
 /**
  * pickDocument — opens the OS file browser filtered to PDF files.
@@ -32,7 +59,6 @@ export async function pickDocument(): Promise<PickedFile | null> {
       copyToCacheDirectory: true,
     });
 
-    // User cancelled
     if (result.canceled) return null;
 
     const asset = result.assets[0];
@@ -48,25 +74,12 @@ export async function pickDocument(): Promise<PickedFile | null> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Image picker (camera roll or camera)
-// ---------------------------------------------------------------------------
-
 /**
- * pickImage — requests media library permission then opens the image picker.
- * Returns a PickedFile, or null if cancelled or permission denied.
+ * pickImage — runs the rationale + permission flow, then opens the gallery.
  */
 export async function pickImage(): Promise<PickedFile | null> {
-  // Request permission to access the photo library
-  const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-  if (status !== 'granted') {
-    Alert.alert(
-      'Permission Required',
-      'DocVerify needs access to your photo library to pick an image. Please enable it in Settings.',
-    );
-    return null;
-  }
+  const outcome = await ensureMediaLibraryPermission();
+  if (outcome !== 'granted') return null;
 
   try {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -75,11 +88,9 @@ export async function pickImage(): Promise<PickedFile | null> {
       allowsEditing: false,
     });
 
-    // User cancelled
     if (result.canceled) return null;
 
     const asset = result.assets[0];
-    // Derive a file name from the URI if the picker doesn't provide one
     const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'image.jpg';
     const mimeType = asset.mimeType ?? 'image/jpeg';
 
@@ -92,25 +103,17 @@ export async function pickImage(): Promise<PickedFile | null> {
 }
 
 /**
- * takePhoto — requests camera permission then opens the camera.
- * Returns a PickedFile, or null if cancelled or permission denied.
+ * takePhoto — runs the rationale + permission flow, then opens the camera.
  */
 export async function takePhoto(): Promise<PickedFile | null> {
-  const { status } = await ImagePicker.requestCameraPermissionsAsync();
-
-  if (status !== 'granted') {
-    Alert.alert(
-      'Permission Required',
-      'DocVerify needs camera access to take a photo of your document. Please enable it in Settings.',
-    );
-    return null;
-  }
+  const outcome = await ensureCameraPermission();
+  if (outcome !== 'granted') return null;
 
   try {
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 0.9,
-      allowsEditing: true, // let user crop after capture
+      allowsEditing: true,
     });
 
     if (result.canceled) return null;

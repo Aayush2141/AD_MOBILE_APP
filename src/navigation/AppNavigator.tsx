@@ -7,19 +7,22 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen from '../screens/HomeScreen';
 import BiodataScreen from '../screens/BiodataScreen';
 import UploadScreen from '../screens/UploadScreen';
+import PreviewScreen from '../screens/PreviewScreen';
 import ResultScreen from '../screens/ResultScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import HistoryDetailScreen from '../screens/HistoryDetailScreen';
 import { colors } from '../constants/theme';
 import { Biodata } from '../types/biodata';
-import { VerificationResult } from '../types/document';
+import { DocumentType, VerificationResult } from '../types/document';
 import { HistoryEntry } from '../services/historyStorage';
+import { PickedFile } from '../services/filePicker';
 
 /** Stack param list for the Verify tab */
 export type RootStackParamList = {
   Home: undefined;
   Biodata: undefined;
   Upload: { biodata: Biodata };
+  Preview: { biodata: Biodata; documentType: DocumentType; file: PickedFile };
   Result: { result: VerificationResult };
 };
 
@@ -65,6 +68,11 @@ function VerifyNavigator() {
         name="Upload"
         component={UploadScreen}
         options={{ title: 'Upload Document' }}
+      />
+      <VerifyStack.Screen
+        name="Preview"
+        component={PreviewScreen}
+        options={{ title: 'Preview Document' }}
       />
       <VerifyStack.Screen
         name="Result"
