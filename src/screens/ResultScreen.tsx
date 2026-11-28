@@ -4,8 +4,8 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  FlatList,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { ExtractedField, VerificationStatus } from '../types/document';
@@ -64,11 +64,12 @@ export default function ResultScreen({ navigation, route }: Props) {
   };
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
       {/* ── Status badge ── */}
       <View style={[styles.statusBadge, { backgroundColor: statusCfg.color + '1a' }]}>
         <Text style={styles.statusIcon}>{statusCfg.icon}</Text>
@@ -104,7 +105,8 @@ export default function ResultScreen({ navigation, route }: Props) {
         onPress={handleVerifyAnother}
         style={styles.ctaButton}
       />
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -142,6 +144,7 @@ function FieldRow({ field }: { field: ExtractedField }) {
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1, backgroundColor: colors.background },
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },
 

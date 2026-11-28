@@ -5,9 +5,10 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  TouchableOpacity,
+  Pressable,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { DocumentType } from '../types/document';
@@ -79,11 +80,12 @@ export default function UploadScreen({ navigation, route }: Props) {
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
       {/* ── Step 1: document type ── */}
       <Text style={styles.sectionTitle}>Step 1 — Select Document Type</Text>
       <Text style={styles.sectionSub}>
@@ -130,9 +132,14 @@ export default function UploadScreen({ navigation, route }: Props) {
             </Text>
             <Text style={styles.previewMime}>{pickedFile.mimeType}</Text>
           </View>
-          <TouchableOpacity onPress={() => setPickedFile(null)} style={styles.clearBtn}>
+          <Pressable
+            onPress={() => setPickedFile(null)}
+            style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Remove selected file"
+          >
             <Text style={styles.clearBtnText}>✕</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
 
@@ -144,7 +151,8 @@ export default function UploadScreen({ navigation, route }: Props) {
         loading={loading}
         style={styles.continueButton}
       />
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -155,10 +163,14 @@ export default function UploadScreen({ navigation, route }: Props) {
 interface PickerButtonProps { icon: string; label: string; onPress: () => void; }
 function PickerButton({ icon, label, onPress }: PickerButtonProps) {
   return (
-    <TouchableOpacity style={styles.pickerBtn} onPress={onPress} activeOpacity={0.8}>
+    <Pressable
+      style={({ pressed }) => [styles.pickerBtn, pressed && styles.pressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
       <Text style={styles.pickerBtnIcon}>{icon}</Text>
       <Text style={styles.pickerBtnLabel}>{label}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -167,7 +179,9 @@ function PickerButton({ icon, label, onPress }: PickerButtonProps) {
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1, backgroundColor: colors.background },
+  pressed: { opacity: 0.75 },
   container: { padding: spacing.lg, paddingBottom: spacing.xxl },
   sectionTitle: { fontSize: fontSizes.lg, fontWeight: fontWeights.bold, color: colors.primary, marginBottom: spacing.xs },
   sectionSub: { fontSize: fontSizes.sm, color: colors.textSecondary, marginBottom: spacing.md, lineHeight: 20 },

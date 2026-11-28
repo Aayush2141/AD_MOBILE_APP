@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   Text,
   StyleSheet,
   ActivityIndicator,
@@ -20,12 +20,12 @@ interface ButtonProps {
   loading?: boolean;
   /** Disables interaction without showing a spinner */
   disabled?: boolean;
-  /** Extra styles applied to the outer TouchableOpacity */
+  /** Extra styles applied to the outer Pressable */
   style?: StyleProp<ViewStyle>;
 }
 
 /**
- * Button — reusable themed button component.
+ * Button — reusable themed button component built on Pressable.
  * Supports primary (filled) and outline variants.
  */
 export default function Button({
@@ -40,16 +40,17 @@ export default function Button({
   const isDisabled = disabled || loading;
 
   return (
-    <TouchableOpacity
-      style={[
+    <Pressable
+      style={({ pressed }) => [
         styles.base,
         isPrimary ? styles.primary : styles.outline,
         isDisabled && styles.disabled,
+        pressed && !isDisabled && styles.pressed,
         style,
       ]}
       onPress={onPress}
       disabled={isDisabled}
-      activeOpacity={0.8}
+      accessibilityRole="button"
     >
       {loading ? (
         <ActivityIndicator color={isPrimary ? colors.white : colors.accent} />
@@ -58,7 +59,7 @@ export default function Button({
           {label}
         </Text>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -81,6 +82,9 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
+  },
+  pressed: {
+    opacity: 0.8,
   },
   label: {
     color: colors.white,

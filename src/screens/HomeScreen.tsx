@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
@@ -41,11 +42,12 @@ export default function HomeScreen({ navigation }: Props) {
   ).length;
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
       {/* ── Brand area ── */}
       <View style={styles.brandArea}>
         <View style={styles.iconPlaceholder}>
@@ -132,6 +134,7 @@ export default function HomeScreen({ navigation }: Props) {
         )}
       </View>
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -160,6 +163,10 @@ function InfoCard({ icon, label, sub }: InfoCardProps) {
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   scroll: {
     flex: 1,
     backgroundColor: colors.background,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
+import { Pressable, Text, StyleSheet, View } from 'react-native';
 import { DocumentType } from '../types/document';
 import {
   colors,
@@ -38,10 +38,15 @@ export default function DocumentTypeCard({
   const { label, icon, description } = DOC_META[type];
 
   return (
-    <TouchableOpacity
-      style={[styles.card, selected && styles.cardSelected]}
+    <Pressable
+      style={({ pressed }) => [
+        styles.card,
+        selected && styles.cardSelected,
+        pressed && styles.cardPressed,
+      ]}
       onPress={() => onSelect(type)}
-      activeOpacity={0.75}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
     >
       {/* Left: icon */}
       <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
@@ -60,7 +65,7 @@ export default function DocumentTypeCard({
       <View style={[styles.radio, selected && styles.radioSelected]}>
         {selected && <View style={styles.radioDot} />}
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -95,6 +100,9 @@ const styles = StyleSheet.create({
   cardSelected: {
     borderColor: colors.highlight,
     backgroundColor: '#fff0f3',  // very light tint of highlight color
+  },
+  cardPressed: {
+    opacity: 0.8,
   },
 
   iconWrap: {
