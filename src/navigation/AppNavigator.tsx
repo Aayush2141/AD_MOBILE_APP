@@ -1,21 +1,21 @@
 import React from 'react';
+import { Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '../screens/HomeScreen';
 import BiodataScreen from '../screens/BiodataScreen';
 import UploadScreen from '../screens/UploadScreen';
 import ResultScreen from '../screens/ResultScreen';
+import HistoryScreen from '../screens/HistoryScreen';
+import HistoryDetailScreen from '../screens/HistoryDetailScreen';
 import { colors } from '../constants/theme';
 import { Biodata } from '../types/biodata';
 import { VerificationResult } from '../types/document';
+import { HistoryEntry } from '../services/historyStorage';
 
-/**
- * RootStackParamList — the route map for the entire app.
- *
- * Commit 8: Added Biodata screen in the flow (Home -> Biodata -> Upload -> Result).
- * Upload now receives applicant biodata via navigation params.
- */
+/** Stack param list for the Verify tab */
 export type RootStackParamList = {
   Home: undefined;
   Biodata: undefined;
@@ -23,44 +23,113 @@ export type RootStackParamList = {
   Result: { result: VerificationResult };
 };
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+/** Stack param list for the History tab */
+export type HistoryStackParamList = {
+  HistoryList: undefined;
+  HistoryDetail: { entry: HistoryEntry };
+};
+
+/** Root bottom tab param list */
+export type RootTabParamList = {
+  Verify: undefined;
+  History: undefined;
+};
+
+const VerifyStack = createNativeStackNavigator<RootStackParamList>();
+const HistoryStack = createNativeStackNavigator<HistoryStackParamList>();
+const Tab = createBottomTabNavigator<RootTabParamList>();
+
+const stackScreenOptions = {
+  headerStyle: { backgroundColor: colors.primary },
+  headerTintColor: colors.white,
+  headerTitleStyle: { fontWeight: 'bold' as const },
+};
+
+function VerifyNavigator() {
+  return (
+    <VerifyStack.Navigator
+      initialRouteName="Home"
+      screenOptions={stackScreenOptions}
+    >
+      <VerifyStack.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ title: 'DocVerify' }}
+      />
+      <VerifyStack.Screen
+        name="Biodata"
+        component={BiodataScreen}
+        options={{ title: 'Applicant Biodata' }}
+      />
+      <VerifyStack.Screen
+        name="Upload"
+        component={UploadScreen}
+        options={{ title: 'Upload Document' }}
+      />
+      <VerifyStack.Screen
+        name="Result"
+        component={ResultScreen}
+        options={{ title: 'Verification Result' }}
+      />
+    </VerifyStack.Navigator>
+  );
+}
+
+function HistoryNavigator() {
+  return (
+    <HistoryStack.Navigator
+      initialRouteName="HistoryList"
+      screenOptions={stackScreenOptions}
+    >
+      <HistoryStack.Screen
+        name="HistoryList"
+        component={HistoryScreen}
+        options={{ title: 'Verification History' }}
+      />
+      <HistoryStack.Screen
+        name="HistoryDetail"
+        component={HistoryDetailScreen}
+        options={{ title: 'Verification Details' }}
+      />
+    </HistoryStack.Navigator>
+  );
+}
 
 /**
- * AppNavigator — wraps everything in a NavigationContainer and
- * defines the four-screen stack: Home → Biodata → Upload → Result.
+ * AppNavigator — bottom tabs ("Verify" and "History"), each hosting
+ * its own native stack navigator so back buttons & gestures work naturally.
  */
 export default function AppNavigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Home"
+      <Tab.Navigator
         screenOptions={{
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: colors.white,
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerShown: false,
+          tabBarActiveTintColor: colors.highlight,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarStyle: {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+          },
         }}
       >
-        <Stack.Screen
-          name="Home"
-          component={HomeScreen}
-          options={{ title: 'DocVerify' }}
+        <Tab.Screen
+          name="Verify"
+          component={VerifyNavigator}
+          options={{
+            tabBarLabel: 'Verify',
+            tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>🛡️</Text>,
+          }}
         />
-        <Stack.Screen
-          name="Biodata"
-          component={BiodataScreen}
-          options={{ title: 'Applicant Biodata' }}
+        <Tab.Screen
+          name="History"
+          component={HistoryNavigator}
+          options={{
+            tabBarLabel: 'History',
+            tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>🕘</Text>,
+          }}
         />
-        <Stack.Screen
-          name="Upload"
-          component={UploadScreen}
-          options={{ title: 'Upload Document' }}
-        />
-        <Stack.Screen
-          name="Result"
-          component={ResultScreen}
-          options={{ title: 'Verification Result' }}
-        />
-      </Stack.Navigator>
+      </Tab.Navigator>
     </NavigationContainer>
   );
 }

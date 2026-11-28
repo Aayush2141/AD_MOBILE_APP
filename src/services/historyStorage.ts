@@ -12,24 +12,22 @@ export interface HistoryEntry {
   id: string;
   documentType: DocumentType;
   fileName: string;
+  fileUri?: string;
   timestamp: string;
   matchedFields: number;
   totalFields: number;
+  /** Full verification result stored for HistoryDetailScreen */
+  result?: VerificationResult;
 }
 
 /**
  * Loads all saved verification history entries (newest first).
  */
 export async function loadHistory(): Promise<HistoryEntry[]> {
-  try {
-    const raw = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : [];
-  } catch (err) {
-    console.warn('[historyStorage] loadHistory failed:', err);
-    return [];
-  }
+  const raw = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
+  if (!raw) return [];
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : [];
 }
 
 /**
@@ -38,9 +36,16 @@ export async function loadHistory(): Promise<HistoryEntry[]> {
 export async function saveHistoryEntry(
   result: VerificationResult,
   fileName: string,
+  fileUri?: string,
 ): Promise<void> {
   try {
-    const existing = await loadHistory();
+    let existing: HistoryEntry[] = [];
+    try {
+      existing = await loadHistory();
+    } catch {
+      existing = [];
+    }
+
     const totalFields = result.extractedFields.length;
     const matchedFields = totalFields - result.mismatches.length;
 
@@ -48,9 +53,11 @@ export async function saveHistoryEntry(
       id: result.id,
       documentType: result.documentType,
       fileName,
+      fileUri,
       timestamp: result.verifiedAt,
       matchedFields,
       totalFields,
+      result,
     };
 
     const updated = [entry, ...existing];

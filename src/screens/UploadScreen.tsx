@@ -77,7 +77,7 @@ export default function UploadScreen({ navigation, route }: Props) {
     try {
       setLoading(true);
       const result = await verifyDocument(selectedType, pickedFile, biodata);
-      await saveHistoryEntry(result, pickedFile.name);
+      await saveHistoryEntry(result, pickedFile.name, pickedFile.uri);
       await clearDraft();
       // Navigate to ResultScreen, passing the result via params
       navigation.navigate('Result', { result });

@@ -27,9 +27,13 @@ export default function HomeScreen({ navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      loadHistory().then((entries) => {
-        if (active) setHistory(entries);
-      });
+      loadHistory()
+        .then((entries) => {
+          if (active) setHistory(entries);
+        })
+        .catch(() => {
+          // Non-fatal on HomeScreen; HistoryScreen surfaces full error state
+        });
       return () => {
         active = false;
       };
