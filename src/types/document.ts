@@ -38,6 +38,14 @@ export interface ExtractedField {
 
 export type VerificationStatus = 'pending' | 'verified' | 'mismatch' | 'failed';
 
+/** Lifecycle stages for an active verification job */
+export type VerificationJobStatus =
+  | 'uploading'
+  | 'extracting'
+  | 'verifying'
+  | 'done'
+  | 'failed';
+
 export interface VerificationResult {
   /** Unique ID for this verification run */
   id: string;

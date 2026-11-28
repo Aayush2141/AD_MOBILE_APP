@@ -1,24 +1,24 @@
 /**
  * verificationService.ts — Document verification orchestrator.
  *
- * Uses `USE_MOCK` from `src/constants/config.ts`:
- *  - true  (default): returns hardcoded placeholder extractions after ~1 s.
- *  - false: uploads the file to the IDP backend via `apiClient.ts`.
- *
- * In both modes, extracted fields are compared against the applicant's biodata
- * using `compareFields()`.
+ * Pull vs Push:
+ *   The app currently simulates polling job status (pull) via timed stage
+ *   transitions and an onProgress callback. In production with long-running
+ *   IDP jobs, a WebSocket subscription or push notification listener would
+ *   replace this polling loop to stream stage updates from the server.
  */
 
 import { USE_MOCK } from '../constants/config';
 import { Biodata } from '../types/biodata';
-import { DocumentType, ExtractedField, VerificationResult } from '../types/document';
+import {
+  DocumentType,
+  ExtractedField,
+  VerificationJobStatus,
+  VerificationResult,
+} from '../types/document';
 import { compareFields } from '../utils/compareFields';
 import { extractDocumentFields } from './apiClient';
 import { PickedFile } from './filePicker';
-
-// ---------------------------------------------------------------------------
-// Mock field banks per document type
-// ---------------------------------------------------------------------------
 
 /** Returns a set of hardcoded ExtractedField objects for the given type. */
 function getMockFields(type: DocumentType): ExtractedField[] {
@@ -48,54 +48,87 @@ function getMockFields(type: DocumentType): ExtractedField[] {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export interface VerifyDocumentOptions {
+  onProgress?: (status: VerificationJobStatus) => void;
+  /** Optional override for deterministic testing/retries */
+  simulateFailureChance?: number;
+}
 
 /**
- * verifyDocument — extracts fields (mock or real API) and compares them
- * against the applicant's entered biodata.
+ * verifyDocument — runs the document verification lifecycle:
+ * uploading -> extracting -> verifying -> done (or failed).
  */
 export async function verifyDocument(
   documentType: DocumentType,
   file: PickedFile,
   biodata: Biodata,
+  options: VerifyDocumentOptions = {},
 ): Promise<VerificationResult> {
+  const { onProgress, simulateFailureChance = 0.15 } = options;
   const startTime = Date.now();
 
   if (USE_MOCK) {
-    // Simulate network + ML processing delay
-    await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+    onProgress?.('uploading');
+    await wait(450);
+
+    onProgress?.('extracting');
+    await wait(550);
+
+    // Small random chance of transient failure so retry flow can be exercised
+    if (Math.random() < simulateFailureChance) {
+      onProgress?.('failed');
+      throw new Error('Document extraction timed out. Please retry.');
+    }
+
+    onProgress?.('verifying');
+    await wait(400);
+
     const extractedFields = getMockFields(documentType);
-    return compareFields(
+    const result = compareFields(
       biodata,
       extractedFields,
       documentType,
       Date.now() - startTime,
     );
+    onProgress?.('done');
+    return result;
   }
 
-  // Real API path
-  const apiResponse = await extractDocumentFields({
-    documentType,
-    file: {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    },
-  });
+  onProgress?.('uploading');
+  onProgress?.('extracting');
 
-  const extractedFields: ExtractedField[] = apiResponse.fields.map((f) => ({
-    key: f.key,
-    value: f.value,
-    confidence: f.confidence,
-    matchesBiodata: true,
-  }));
+  try {
+    const apiResponse = await extractDocumentFields({
+      documentType,
+      file: {
+        uri: file.uri,
+        name: file.name,
+        type: file.mimeType,
+      },
+    });
 
-  return compareFields(
-    biodata,
-    extractedFields,
-    documentType,
-    apiResponse.processingTimeMs ?? Date.now() - startTime,
-  );
+    onProgress?.('verifying');
+    const extractedFields: ExtractedField[] = apiResponse.fields.map((f) => ({
+      key: f.key,
+      value: f.value,
+      confidence: f.confidence,
+      matchesBiodata: true,
+    }));
+
+    const result = compareFields(
+      biodata,
+      extractedFields,
+      documentType,
+      apiResponse.processingTimeMs ?? Date.now() - startTime,
+    );
+    onProgress?.('done');
+    return result;
+  } catch (err) {
+    onProgress?.('failed');
+    throw err;
+  }
 }

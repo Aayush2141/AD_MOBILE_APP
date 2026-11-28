@@ -4,9 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { persistPickedFile } from '../services/filePicker';
-import { verifyDocument } from '../services/verificationService';
-import { saveHistoryEntry } from '../services/historyStorage';
-import { clearDraft } from '../services/draftStorage';
 import Button from '../components/Button';
 import {
   borderRadius,
@@ -32,16 +29,17 @@ export default function PreviewScreen({ navigation, route }: Props) {
     try {
       setLoading(true);
       const persistedFile = await persistPickedFile(file);
-      const result = await verifyDocument(documentType, persistedFile, biodata);
-      await saveHistoryEntry(result, persistedFile.name, persistedFile.uri);
-      await clearDraft();
-      navigation.navigate('Result', { result });
+      navigation.navigate('Processing', {
+        biodata,
+        documentType,
+        file: persistedFile,
+      });
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
-          : 'Verification failed. Please try again.';
-      Alert.alert('Verification Error', message);
+          : 'Could not prepare the document. Please try again.';
+      Alert.alert('Error', message);
     } finally {
       setLoading(false);
     }

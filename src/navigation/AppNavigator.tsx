@@ -8,6 +8,7 @@ import HomeScreen from '../screens/HomeScreen';
 import BiodataScreen from '../screens/BiodataScreen';
 import UploadScreen from '../screens/UploadScreen';
 import PreviewScreen from '../screens/PreviewScreen';
+import ProcessingScreen from '../screens/ProcessingScreen';
 import ResultScreen from '../screens/ResultScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import HistoryDetailScreen from '../screens/HistoryDetailScreen';
@@ -23,6 +24,7 @@ export type RootStackParamList = {
   Biodata: undefined;
   Upload: { biodata: Biodata };
   Preview: { biodata: Biodata; documentType: DocumentType; file: PickedFile };
+  Processing: { biodata: Biodata; documentType: DocumentType; file: PickedFile };
   Result: { result: VerificationResult };
 };
 
@@ -73,6 +75,11 @@ function VerifyNavigator() {
         name="Preview"
         component={PreviewScreen}
         options={{ title: 'Preview Document' }}
+      />
+      <VerifyStack.Screen
+        name="Processing"
+        component={ProcessingScreen}
+        options={{ title: 'Verifying Document' }}
       />
       <VerifyStack.Screen
         name="Result"
