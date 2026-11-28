@@ -13,6 +13,8 @@ import { VerificationJobStatus } from '../types/document';
 import { verifyDocument } from '../services/verificationService';
 import { saveHistoryEntry } from '../services/historyStorage';
 import { clearDraft } from '../services/draftStorage';
+import { notifyVerificationComplete } from '../services/notifications';
+import { useAppState } from '../utils/useAppState';
 import Button from '../components/Button';
 import {
   borderRadius,
@@ -40,6 +42,12 @@ export default function ProcessingScreen({ navigation, route }: Props) {
   const [status, setStatus] = useState<VerificationJobStatus>('uploading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const runIdRef = useRef(0);
+  const appState = useAppState();
+  const appStateRef = useRef(appState);
+
+  useEffect(() => {
+    appStateRef.current = appState;
+  }, [appState]);
 
   const runVerification = useCallback(async () => {
     const currentRunId = ++runIdRef.current;
@@ -59,6 +67,7 @@ export default function ProcessingScreen({ navigation, route }: Props) {
 
       await saveHistoryEntry(result, file.name, file.uri);
       await clearDraft();
+      await notifyVerificationComplete(result, appStateRef.current !== 'active');
       navigation.replace('Result', { result });
     } catch (err) {
       if (runIdRef.current !== currentRunId) return;

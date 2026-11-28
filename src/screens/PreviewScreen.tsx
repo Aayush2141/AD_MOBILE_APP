@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { persistPickedFile } from '../services/filePicker';
+import { ensureNotificationPermission } from '../services/notifications';
 import Button from '../components/Button';
 import {
   borderRadius,
@@ -28,6 +29,7 @@ export default function PreviewScreen({ navigation, route }: Props) {
   const handleConfirm = async () => {
     try {
       setLoading(true);
+      await ensureNotificationPermission();
       const persistedFile = await persistPickedFile(file);
       navigation.navigate('Processing', {
         biodata,

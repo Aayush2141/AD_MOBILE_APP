@@ -1,6 +1,10 @@
 import React from 'react';
 import { Text } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  createNavigationContainerRef,
+  NavigationContainer,
+  NavigatorScreenParams,
+} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -36,9 +40,23 @@ export type HistoryStackParamList = {
 
 /** Root bottom tab param list */
 export type RootTabParamList = {
-  Verify: undefined;
-  History: undefined;
+  Verify: NavigatorScreenParams<RootStackParamList> | undefined;
+  History: NavigatorScreenParams<HistoryStackParamList> | undefined;
 };
+
+export const navigationRef = createNavigationContainerRef<RootTabParamList>();
+
+/**
+ * Deep-links directly to ResultScreen with the provided VerificationResult
+ * (e.g. when tapping a local notification).
+ */
+export function navigateToVerificationResult(result: VerificationResult): void {
+  if (!navigationRef.isReady()) return;
+  navigationRef.navigate('Verify', {
+    screen: 'Result',
+    params: { result },
+  });
+}
 
 const VerifyStack = createNativeStackNavigator<RootStackParamList>();
 const HistoryStack = createNativeStackNavigator<HistoryStackParamList>();
@@ -116,7 +134,7 @@ function HistoryNavigator() {
  */
 export default function AppNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
