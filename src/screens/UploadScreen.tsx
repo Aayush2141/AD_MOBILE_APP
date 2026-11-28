@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import Button from '../components/Button';
 import { pickDocument, pickImage, takePhoto, PickedFile } from '../services/filePicker';
 import { verifyDocument } from '../services/verificationService';
 import { saveHistoryEntry } from '../services/historyStorage';
+import { clearDraft, loadDraft, saveDraft } from '../services/draftStorage';
 import { colors, fontSizes, fontWeights, spacing, borderRadius } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
@@ -32,6 +33,24 @@ export default function UploadScreen({ navigation, route }: Props) {
   const [selectedType, setSelectedType] = useState<DocumentType | null>(null);
   const [pickedFile, setPickedFile] = useState<PickedFile | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Restore saved document type from draft if present
+  useEffect(() => {
+    let active = true;
+    loadDraft().then((draft) => {
+      if (active && draft?.selectedDocumentType) {
+        setSelectedType(draft.selectedDocumentType);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSelectType = (type: DocumentType) => {
+    setSelectedType(type);
+    saveDraft({ biodata, selectedDocumentType: type });
+  };
 
   // ── File picker handlers ────────────────────────────────────────────────
 
@@ -59,6 +78,7 @@ export default function UploadScreen({ navigation, route }: Props) {
       setLoading(true);
       const result = await verifyDocument(selectedType, pickedFile, biodata);
       await saveHistoryEntry(result, pickedFile.name);
+      await clearDraft();
       // Navigate to ResultScreen, passing the result via params
       navigation.navigate('Result', { result });
     } catch (err) {
@@ -97,7 +117,7 @@ export default function UploadScreen({ navigation, route }: Props) {
           key={type}
           type={type}
           selected={selectedType === type}
-          onSelect={setSelectedType}
+          onSelect={handleSelectType}
         />
       ))}
 
