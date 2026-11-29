@@ -52,10 +52,18 @@ function formatKey(key: string): string {
  */
 export default function ResultScreen({ navigation, route }: Props) {
   const { result } = route.params;
-  const { status, extractedFields, mismatches, documentType, processingTimeMs } = result;
+  const {
+    status,
+    extractedFields,
+    mismatches,
+    lowConfidenceFields = [],
+    documentType,
+    processingTimeMs,
+  } = result;
 
-  const matchedCount = extractedFields.length - mismatches.length;
-  const totalCount = extractedFields.length;
+  const mismatchCount = mismatches.length;
+  const needsReviewCount = lowConfidenceFields.length;
+  const matchedCount = extractedFields.length - mismatchCount - needsReviewCount;
   const statusCfg = STATUS_CONFIG[status];
 
   const handleVerifyAnother = () => {
@@ -80,7 +88,7 @@ export default function ResultScreen({ navigation, route }: Props) {
 
       {/* ── Summary ── */}
       <Text style={styles.summaryText}>
-        {matchedCount} of {totalCount} fields matched
+        {matchedCount} matched, {mismatchCount} mismatch, {needsReviewCount} needs review
       </Text>
       <Text style={styles.docType}>
         Document type:{' '}
@@ -115,24 +123,50 @@ export default function ResultScreen({ navigation, route }: Props) {
 // ---------------------------------------------------------------------------
 
 function FieldRow({ field }: { field: ExtractedField }) {
-  const matched = field.matchesBiodata;
+  const isMismatch = !field.matchesBiodata;
+  const isLowConfidence = !isMismatch && (field.lowConfidence ?? field.confidence < 0.8);
+
+  const rowStyle = isMismatch
+    ? styles.fieldRowMismatch
+    : isLowConfidence
+    ? styles.fieldRowLowConfidence
+    : styles.fieldRowMatch;
+
+  const indicator = isMismatch ? '✗' : isLowConfidence ? '!' : '✓';
+  const indicatorColor = isMismatch
+    ? colors.error
+    : isLowConfidence
+    ? colors.warning
+    : colors.success;
 
   return (
-    <View style={[styles.fieldRow, matched ? styles.fieldRowMatch : styles.fieldRowMismatch]}>
-      {/* Match / mismatch indicator */}
-      <Text style={styles.fieldIndicator}>{matched ? '✓' : '✗'}</Text>
+    <View style={[styles.fieldRow, rowStyle]}>
+      {/* Match / low-confidence / mismatch indicator */}
+      <Text style={[styles.fieldIndicator, { color: indicatorColor }]}>
+        {indicator}
+      </Text>
 
       {/* Key + value */}
       <View style={styles.fieldText}>
         <Text style={styles.fieldKey}>{formatKey(field.key)}</Text>
         <Text style={styles.fieldValue}>{field.value}</Text>
-        {!matched && (
+        {isMismatch && (
           <Text style={styles.mismatchNote}>⚠ Doesn't match your biodata</Text>
+        )}
+        {isLowConfidence && (
+          <Text style={styles.lowConfidenceNote}>
+            ⚠ Low confidence — Please verify manually
+          </Text>
         )}
       </View>
 
       {/* Confidence */}
-      <Text style={styles.confidence}>
+      <Text
+        style={[
+          styles.confidence,
+          isLowConfidence && styles.confidenceLow,
+        ]}
+      >
         {Math.round(field.confidence * 100)}%
       </Text>
     </View>
@@ -207,8 +241,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  fieldRowMatch:    { borderLeftColor: colors.success },
-  fieldRowMismatch: { borderLeftColor: colors.error },
+  fieldRowMatch:         { borderLeftColor: colors.success },
+  fieldRowMismatch:      { borderLeftColor: colors.error },
+  fieldRowLowConfidence: { borderLeftColor: colors.warning, backgroundColor: colors.warning + '0d' },
 
   fieldIndicator: {
     fontSize: fontSizes.lg,
@@ -232,10 +267,20 @@ const styles = StyleSheet.create({
     color: colors.error,
     marginTop: 4,
   },
+  lowConfidenceNote: {
+    fontSize: fontSizes.xs,
+    color: colors.warning,
+    fontWeight: fontWeights.medium,
+    marginTop: 4,
+  },
   confidence: {
     fontSize: fontSizes.xs,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  confidenceLow: {
+    color: colors.warning,
+    fontWeight: fontWeights.bold,
   },
 
   /* Footer */

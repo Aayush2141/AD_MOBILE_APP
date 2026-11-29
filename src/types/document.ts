@@ -30,6 +30,8 @@ export interface ExtractedField {
   confidence: number;
   /** True when the extracted value matches the applicant's self-reported biodata */
   matchesBiodata: boolean;
+  /** True when confidence is below 0.8 (80%) and needs manual review */
+  lowConfidence?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -57,6 +59,8 @@ export interface VerificationResult {
   extractedFields: ExtractedField[];
   /** Fields where the extracted value does NOT match biodata */
   mismatches: ExtractedField[];
+  /** Fields that matched biodata but have confidence < 80% */
+  lowConfidenceFields: ExtractedField[];
   /** ISO-8601 timestamp when the verification was completed */
   verifiedAt: string;
   /** Processing time in milliseconds (target: < 3000 ms) */

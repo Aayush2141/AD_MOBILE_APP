@@ -126,9 +126,11 @@ const REFERENCE_FIELD_KEYS = new Set([
   'certificate_number',
 ]);
 
+const LOW_CONFIDENCE_THRESHOLD = 0.8;
+
 /**
  * Compares extracted document fields against applicant biodata and returns
- * a complete VerificationResult with per-field match/mismatch status.
+ * a complete VerificationResult with per-field match/mismatch/low-confidence status.
  */
 export function compareFields(
   biodata: Biodata,
@@ -162,13 +164,19 @@ export function compareFields(
         break;
     }
 
+    const lowConfidence = field.confidence < LOW_CONFIDENCE_THRESHOLD;
+
     return {
       ...field,
       matchesBiodata,
+      lowConfidence,
     };
   });
 
   const mismatches = evaluatedFields.filter((f) => !f.matchesBiodata);
+  const lowConfidenceFields = evaluatedFields.filter(
+    (f) => f.matchesBiodata && f.lowConfidence,
+  );
 
   const status: VerificationStatus =
     mismatches.length === 0
@@ -183,6 +191,7 @@ export function compareFields(
     status,
     extractedFields: evaluatedFields,
     mismatches,
+    lowConfidenceFields,
     verifiedAt: new Date().toISOString(),
     processingTimeMs,
   };

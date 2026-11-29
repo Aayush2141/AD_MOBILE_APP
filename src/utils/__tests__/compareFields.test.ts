@@ -64,4 +64,25 @@ describe('compareFields utilities', () => {
     expect(result.status).toBe('mismatch');
     expect(result.mismatches.map((m) => m.key)).toEqual(['date_of_birth', 'cgpa']);
   });
+
+  it('flags matched fields below 80% confidence as lowConfidenceFields', () => {
+    const biodata: Biodata = {
+      fullName: 'Aayush Singh',
+      dateOfBirth: '15/08/2000',
+      fatherName: 'Rajesh Singh',
+      documentReference: '7.8',
+    };
+
+    const extracted: ExtractedField[] = [
+      { key: 'candidate_name', value: 'Aayush Singh', confidence: 0.95, matchesBiodata: true },
+      { key: 'father_name', value: 'Rajesh Singh', confidence: 0.72, matchesBiodata: true },
+      { key: 'date_of_birth', value: '1999-01-01', confidence: 0.65, matchesBiodata: true },
+    ];
+
+    const result = compareFields(biodata, extracted, 'marksheet', 120);
+    expect(result.mismatches.map((f) => f.key)).toEqual(['date_of_birth']);
+    expect(result.lowConfidenceFields.map((f) => f.key)).toEqual(['father_name']);
+    expect(result.extractedFields.find((f) => f.key === 'father_name')?.lowConfidence).toBe(true);
+    expect(result.extractedFields.find((f) => f.key === 'candidate_name')?.lowConfidence).toBe(false);
+  });
 });
