@@ -16,17 +16,20 @@ import ProcessingScreen from '../screens/ProcessingScreen';
 import ResultScreen from '../screens/ResultScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import HistoryDetailScreen from '../screens/HistoryDetailScreen';
+import VacanciesScreen from '../screens/VacanciesScreen';
 import { colors } from '../constants/theme';
 import { Biodata } from '../types/biodata';
 import { DocumentType, VerificationResult } from '../types/document';
 import { HistoryEntry } from '../services/historyStorage';
 import { PickedFile } from '../services/filePicker';
+import { Vacancy } from '../types/vacancy';
 
 /** Stack param list for the Verify tab */
 export type RootStackParamList = {
   Home: undefined;
-  Biodata: undefined;
-  Upload: { biodata: Biodata };
+  Vacancies: undefined;
+  Biodata: { vacancy?: Vacancy };
+  Upload: { biodata: Biodata; vacancy?: Vacancy };
   Preview: { biodata: Biodata; documentType: DocumentType; file: PickedFile };
   Processing: { biodata: Biodata; documentType: DocumentType; file: PickedFile };
   Result: { result: VerificationResult };
@@ -78,6 +81,11 @@ function VerifyNavigator() {
         name="Home"
         component={HomeScreen}
         options={{ title: 'DocVerify' }}
+      />
+      <VerifyStack.Screen
+        name="Vacancies"
+        component={VacanciesScreen}
+        options={{ title: 'DRDO RAC Vacancies' }}
       />
       <VerifyStack.Screen
         name="Biodata"

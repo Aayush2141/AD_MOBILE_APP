@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Text,
+  View,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
@@ -15,7 +16,7 @@ import { BiodataErrors, validateBiodata } from '../utils/validation';
 import { loadDraft, saveDraft } from '../services/draftStorage';
 import TextField from '../components/TextField';
 import Button from '../components/Button';
-import { colors, fontSizes, fontWeights, spacing } from '../constants/theme';
+import { colors, fontSizes, fontWeights, spacing, borderRadius } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Biodata'>;
 
@@ -29,8 +30,10 @@ const EMPTY_BIODATA: Biodata = {
 /**
  * BiodataScreen — collects applicant biodata before document upload
  * and persists in-progress edits as a debounced draft in AsyncStorage.
+ * Accepts an optional vacancy param to show vacancy context.
  */
-export default function BiodataScreen({ navigation }: Props) {
+export default function BiodataScreen({ navigation, route }: Props) {
+  const vacancy = route.params?.vacancy;
   const [form, setForm] = useState<Biodata>(EMPTY_BIODATA);
   const [selectedDocType, setSelectedDocType] = useState<DocumentType | null>(null);
   const [errors, setErrors] = useState<BiodataErrors>({});
@@ -99,7 +102,7 @@ export default function BiodataScreen({ navigation }: Props) {
       selectedDocumentType: selectedDocType,
     });
 
-    navigation.navigate('Upload', { biodata: trimmed });
+    navigation.navigate('Upload', { biodata: trimmed, vacancy });
   };
 
   return (
@@ -116,6 +119,15 @@ export default function BiodataScreen({ navigation }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <Text style={styles.heading}>Applicant Biodata</Text>
+          {vacancy && (
+            <View style={styles.vacancyBanner}>
+              <Text style={styles.vacancyBannerLabel}>Applying for</Text>
+              <Text style={styles.vacancyBannerTitle} numberOfLines={2}>
+                {vacancy.title}
+              </Text>
+              <Text style={styles.vacancyBannerDept}>{vacancy.department}</Text>
+            </View>
+          )}
           <Text style={styles.subheading}>
             Enter your details as submitted in your DRDO RAC application. We will
             cross-check your document against these values.
@@ -187,5 +199,29 @@ const styles = StyleSheet.create({
   continueButton: {
     marginTop: spacing.md,
     alignSelf: 'center',
+  },
+  vacancyBanner: {
+    backgroundColor: colors.primary + '0d',
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primary + '30',
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  vacancyBannerLabel: {
+    fontSize: fontSizes.xs,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  vacancyBannerTitle: {
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.bold,
+    color: colors.primary,
+    lineHeight: 20,
+  },
+  vacancyBannerDept: {
+    fontSize: fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
 });

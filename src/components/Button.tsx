@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { colors, fontSizes, fontWeights, spacing, borderRadius } from '../constants/theme';
 
-interface ButtonProps {
+export interface ButtonProps {
   /** Label displayed on the button */
   label: string;
   /** Called when the button is pressed */
@@ -22,6 +22,8 @@ interface ButtonProps {
   disabled?: boolean;
   /** Extra styles applied to the outer Pressable */
   style?: StyleProp<ViewStyle>;
+  /** Accessibility label for screen readers */
+  accessibilityLabel?: string;
 }
 
 /**
@@ -35,6 +37,7 @@ export default function Button({
   loading = false,
   disabled = false,
   style,
+  accessibilityLabel,
 }: ButtonProps) {
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
@@ -51,6 +54,7 @@ export default function Button({
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
     >
       {loading ? (
         <ActivityIndicator color={isPrimary ? colors.white : colors.accent} />

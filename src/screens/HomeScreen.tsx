@@ -74,8 +74,16 @@ export default function HomeScreen({ navigation }: Props) {
       {/* ── Primary CTA ── */}
       <Button
         label="Verify a Document"
-        onPress={() => navigation.navigate('Biodata')}
+        onPress={() => navigation.navigate('Biodata', {})}
         style={styles.ctaButton}
+      />
+
+      <Button
+        label="Browse Vacancies"
+        variant="outline"
+        onPress={() => navigation.navigate('Vacancies')}
+        style={styles.vacanciesButton}
+        accessibilityLabel="Browse DRDO RAC advertised vacancies"
       />
 
       <Text style={styles.footerNote}>
@@ -261,6 +269,9 @@ const styles = StyleSheet.create({
 
   /* CTA */
   ctaButton: {
+    marginBottom: spacing.md,
+  },
+  vacanciesButton: {
     marginBottom: spacing.md,
   },
   footerNote: {

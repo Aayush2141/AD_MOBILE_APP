@@ -27,7 +27,10 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
  *   "Continue" opens PreviewScreen so the user can confirm before verifying.
  */
 export default function UploadScreen({ navigation, route }: Props) {
-  const { biodata } = route.params;
+  const { biodata, vacancy } = route.params;
+
+  // If a vacancy was passed, only show its required document types
+  const availableDocTypes = vacancy?.requiredDocuments ?? ALL_DOCUMENT_TYPES;
   const [selectedType, setSelectedType] = useState<DocumentType | null>(null);
   const [pickedFile, setPickedFile] = useState<PickedFile | null>(null);
 
@@ -97,7 +100,7 @@ export default function UploadScreen({ navigation, route }: Props) {
         Choose the category of the document you want to verify.
       </Text>
 
-      {ALL_DOCUMENT_TYPES.map((type) => (
+      {availableDocTypes.map((type) => (
         <DocumentTypeCard
           key={type}
           type={type}
