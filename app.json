@@ -1,22 +1,45 @@
 {
   "expo": {
-    "name": "AD_MOBILE_APP",
-    "slug": "AD_MOBILE_APP",
+    "name": "DocVerify",
+    "slug": "docverify",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "com.docverify.app",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.docverify.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE",
+        "POST_NOTIFICATIONS"
+      ],
       "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png"
+        }
+      ],
+      "expo-document-picker"
+    ],
+    "notification": {
+      "icon": "./assets/icon.png",
+      "color": "#1a1a2e"
     },
     "web": {
       "favicon": "./assets/favicon.png"
