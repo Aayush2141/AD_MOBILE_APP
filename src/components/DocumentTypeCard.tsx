@@ -46,6 +46,7 @@ export default function DocumentTypeCard({
       ]}
       onPress={() => onSelect(type)}
       accessibilityRole="radio"
+      accessibilityLabel={`${label}, ${description}`}
       accessibilityState={{ selected }}
     >
       {/* Left: icon */}

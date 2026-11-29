@@ -75,6 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 200,
+    minHeight: 44,
   },
   primary: {
     backgroundColor: colors.highlight,

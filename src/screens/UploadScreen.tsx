@@ -174,6 +174,7 @@ function PickerButton({ icon, label, onPress }: PickerButtonProps) {
       style={({ pressed }) => [styles.pickerBtn, pressed && styles.pressed]}
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label}
     >
       <Text style={styles.pickerBtnIcon}>{icon}</Text>
       <Text style={styles.pickerBtnLabel}>{label}</Text>
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: fontSizes.lg, fontWeight: fontWeights.bold, color: colors.primary, marginBottom: spacing.xs },
   sectionSub: { fontSize: fontSizes.sm, color: colors.textSecondary, marginBottom: spacing.md, lineHeight: 20 },
   pickerRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  pickerBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.md, alignItems: 'center' },
+  pickerBtn: { flex: 1, minHeight: 44, backgroundColor: colors.surface, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center' },
   pickerBtnIcon: { fontSize: 24, marginBottom: 4 },
   pickerBtnLabel: { fontSize: fontSizes.xs, fontWeight: fontWeights.medium, color: colors.textPrimary, textAlign: 'center' },
   previewCard: { backgroundColor: colors.surface, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginBottom: spacing.md, flexDirection: 'row', alignItems: 'center' },
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
   previewIcon: { fontSize: 18, marginBottom: 2 },
   previewName: { fontSize: fontSizes.sm, fontWeight: fontWeights.medium, color: colors.textPrimary },
   previewMime: { fontSize: fontSizes.xs, color: colors.textMuted, marginTop: 2 },
-  clearBtn: { padding: spacing.md },
+  clearBtn: { padding: spacing.md, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   clearBtnText: { fontSize: fontSizes.md, color: colors.textMuted },
   continueButton: { marginTop: spacing.lg, alignSelf: 'center' },
 });

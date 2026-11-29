@@ -176,6 +176,7 @@ export default function HistoryScreen({ navigation }: Props) {
                   pressed && styles.rowPressed,
                 ]}
                 accessibilityRole="button"
+                accessibilityLabel="Retry all failed verifications"
               >
                 <Text style={styles.retryAllBtnText}>Retry all</Text>
               </Pressable>
@@ -203,6 +204,7 @@ export default function HistoryScreen({ navigation }: Props) {
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
               onPress={() => navigation.navigate('HistoryDetail', { entry: item })}
               accessibilityRole="button"
+              accessibilityLabel={`View ${item.documentType} verification details for ${item.fileName}`}
             >
               <View style={styles.rowMeta}>
                 <Text style={styles.rowTitle}>
@@ -226,6 +228,7 @@ export default function HistoryScreen({ navigation }: Props) {
                     pressed && styles.rowPressed,
                   ]}
                   accessibilityRole="button"
+                  accessibilityLabel={`Retry verification for ${item.fileName}`}
                 >
                   <Text style={styles.retryBtnText}>
                     {isRetrying ? 'Retrying…' : 'Retry'}
@@ -395,6 +398,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.error,
     paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.md,
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: borderRadius.sm,
   },
   retryBtnDisabled: {

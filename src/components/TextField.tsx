@@ -40,6 +40,7 @@ export default function TextField({
           style,
         ]}
         placeholderTextColor={colors.textMuted}
+        accessibilityLabel={inputProps.accessibilityLabel ?? label}
         {...inputProps}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -64,6 +65,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 4,
+    minHeight: 44,
     fontSize: fontSizes.md,
     color: colors.textPrimary,
   },

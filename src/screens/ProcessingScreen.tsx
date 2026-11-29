@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   ScrollView,
   StyleSheet,
   Text,
@@ -53,6 +54,17 @@ export default function ProcessingScreen({ navigation, route }: Props) {
   useEffect(() => {
     appStateRef.current = appState;
   }, [appState]);
+
+  // Prevent Android hardware back button from interrupting an active verification job
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (status !== 'failed' && status !== 'done') {
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [status]);
 
   const runVerification = useCallback(async () => {
     const currentRunId = ++runIdRef.current;
