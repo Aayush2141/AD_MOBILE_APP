@@ -8,7 +8,12 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.docverify.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "DocVerify needs camera access so you can photograph documents for verification.",
+        "NSPhotoLibraryUsageDescription": "DocVerify needs photo library access so you can select document images for verification.",
+        "NSUserNotificationUsageDescription": "DocVerify sends local notifications when background document verification finishes."
+      }
     },
     "android": {
       "package": "com.docverify.app",
@@ -29,6 +34,13 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DocVerify needs photo library access so you can select document images for verification.",
+          "cameraPermission": "DocVerify needs camera access so you can photograph documents for verification."
+        }
+      ],
       [
         "expo-notifications",
         {

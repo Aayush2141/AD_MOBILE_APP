@@ -84,9 +84,10 @@ npm test -- --watchAll=false
 
 | Topic | Implementation |
 | --- | --- |
-| Stack & Bottom Tab Navigation | `src/navigation/AppNavigator.tsx`, `HomeScreen`, `VacanciesScreen`, `HistoryDetailScreen` |
-| Local Persistence (`AsyncStorage`) | `src/services/draftStorage.ts`, `src/services/historyStorage.ts`, `src/services/vacancyService.ts` |
-| Device Permissions & Media/Files | `src/services/permissions.ts`, `src/services/filePicker.ts`, `src/screens/UploadScreen.tsx` |
-| Local Notifications & Deep Linking | `src/services/notifications.ts`, `App.tsx`, `navigateToVerificationResult()` |
-| AppState & Lifecycle Handling | `src/utils/useAppState.ts`, `App.tsx`, `src/screens/ProcessingScreen.tsx` (Android `BackHandler`) |
-| Offline Detection & Error Recovery | `src/utils/useNetworkStatus.ts`, `src/components/OfflineBanner.tsx`, `src/components/ErrorBoundary.tsx`, `src/screens/HistoryScreen.tsx` |
+| Native Components | `src/components/Button.tsx`, `TextField.tsx`, `DocumentTypeCard.tsx`, `OfflineBanner.tsx` (`View`, `Text`, `Pressable`, `TextInput`, `FlatList`, `SafeAreaView`, `KeyboardAvoidingView`) |
+| Navigation & Params | `src/navigation/AppNavigator.tsx` (Bottom tabs + native stacks, typed `RootStackParamList` & `HistoryStackParamList`, `route.params` across `Vacancies` → `Biodata` → `Upload` → `Preview` → `Processing` → `Result` and `HistoryDetail`) |
+| AsyncStorage Persistence | `src/services/draftStorage.ts`, `src/services/historyStorage.ts`, `src/services/vacancyService.ts` |
+| Remote Fetch with Loading & Error States | `src/services/vacancyService.ts`, `src/screens/VacanciesScreen.tsx` (`FlatList`, spinner, error + Retry, pull-to-refresh, offline cache fallback) |
+| Permissions & Media Preview | `src/services/permissions.ts`, `src/services/filePicker.ts`, `src/screens/UploadScreen.tsx`, `src/screens/PreviewScreen.tsx` |
+| Notifications with Deep Link | `src/services/notifications.ts`, `App.tsx`, `navigateToVerificationResult()` in `src/navigation/AppNavigator.tsx` |
+| App-State & Failure Handling | `src/utils/useAppState.ts`, `App.tsx`, `src/utils/useNetworkStatus.ts`, `src/components/ErrorBoundary.tsx`, `src/screens/ProcessingScreen.tsx` (retry + Android `BackHandler`), `src/screens/HistoryScreen.tsx` (failed-item recovery) |
