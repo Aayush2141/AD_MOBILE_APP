@@ -1,11 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import Button from '../components/Button';
 import { HistoryEntry, loadHistory } from '../services/historyStorage';
+import { loadLastOpenedVacancy } from '../services/vacancyService';
+import { Vacancy } from '../types/vacancy';
 import {
   colors,
   fontSizes,
@@ -22,8 +24,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
  */
 export default function HomeScreen({ navigation }: Props) {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [lastVacancy, setLastVacancy] = useState<Vacancy | null>(null);
 
-  // Refresh history whenever HomeScreen comes into focus
+  // Refresh history & last opened vacancy whenever HomeScreen comes into focus
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -34,6 +37,11 @@ export default function HomeScreen({ navigation }: Props) {
         .catch(() => {
           // Non-fatal on HomeScreen; HistoryScreen surfaces full error state
         });
+      loadLastOpenedVacancy()
+        .then((vacancy) => {
+          if (active) setLastVacancy(vacancy);
+        })
+        .catch(() => {});
       return () => {
         active = false;
       };
@@ -70,6 +78,28 @@ export default function HomeScreen({ navigation }: Props) {
         <InfoCard icon="🎯" label="3σ Accuracy" sub="extraction" />
         <InfoCard icon="🌐" label="Multi-lang" sub="support" />
       </View>
+
+      {/* ── Continue Last Vacancy ── */}
+      {lastVacancy && (
+        <Pressable
+          style={({ pressed }) => [
+            styles.continueCard,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => navigation.navigate('Biodata', { vacancy: lastVacancy })}
+          accessibilityRole="button"
+          accessibilityLabel={`Continue with ${lastVacancy.title}`}
+        >
+          <View style={styles.continueTextWrap}>
+            <Text style={styles.continueEyebrow}>RESUME APPLICATION</Text>
+            <Text style={styles.continueTitle} numberOfLines={2}>
+              Continue with {lastVacancy.title}
+            </Text>
+            <Text style={styles.continueDept}>{lastVacancy.department}</Text>
+          </View>
+          <Text style={styles.continueArrow}>→</Text>
+        </Pressable>
+      )}
 
       {/* ── Primary CTA ── */}
       <Button
@@ -268,6 +298,48 @@ const styles = StyleSheet.create({
   },
 
   /* CTA */
+  pressed: {
+    opacity: 0.8,
+  },
+  continueCard: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary + '0d',
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primary + '33',
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+    minHeight: 44,
+  },
+  continueTextWrap: {
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  continueEyebrow: {
+    fontSize: fontSizes.xs,
+    fontWeight: fontWeights.bold,
+    color: colors.highlight,
+    letterSpacing: 0.6,
+    marginBottom: 2,
+  },
+  continueTitle: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semiBold,
+    color: colors.primary,
+    lineHeight: 19,
+  },
+  continueDept: {
+    fontSize: fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  continueArrow: {
+    fontSize: fontSizes.lg,
+    color: colors.primary,
+    fontWeight: fontWeights.bold,
+  },
   ctaButton: {
     marginBottom: spacing.md,
   },

@@ -12,7 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { Vacancy } from '../types/vacancy';
-import { fetchVacancies, VacancyFetchError } from '../services/vacancyService';
+import {
+  fetchVacancies,
+  loadCachedVacancies,
+  setLastOpenedVacancyId,
+  VacancyFetchError,
+} from '../services/vacancyService';
 import Button from '../components/Button';
 import {
   colors,
@@ -35,6 +40,7 @@ export default function VacanciesScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showingCached, setShowingCached] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -43,16 +49,23 @@ export default function VacanciesScreen({ navigation }: Props) {
       setLoading(true);
     }
     setError(null);
+    setShowingCached(false);
 
     try {
       const data = await fetchVacancies();
       setVacancies(data);
     } catch (err) {
-      const message =
-        err instanceof VacancyFetchError
-          ? err.message
-          : 'An unexpected error occurred.';
-      setError(message);
+      const cached = await loadCachedVacancies();
+      if (cached && cached.length > 0) {
+        setVacancies(cached);
+        setShowingCached(true);
+      } else {
+        const message =
+          err instanceof VacancyFetchError
+            ? err.message
+            : 'An unexpected error occurred.';
+        setError(message);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -69,6 +82,7 @@ export default function VacanciesScreen({ navigation }: Props) {
   const handleRefresh = () => load(true);
 
   const handleSelectVacancy = (vacancy: Vacancy) => {
+    setLastOpenedVacancyId(vacancy.id);
     navigation.navigate('Biodata', { vacancy });
   };
 
@@ -101,6 +115,13 @@ export default function VacanciesScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+      {showingCached && (
+        <View style={styles.cachedBanner}>
+          <Text style={styles.cachedBannerText}>
+            ℹ️ Showing saved data (offline or server unreachable)
+          </Text>
+        </View>
+      )}
       <FlatList
         data={vacancies}
         keyExtractor={(item) => item.id}
@@ -206,6 +227,19 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  cachedBanner: {
+    backgroundColor: colors.info + '1a',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.info + '33',
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  cachedBannerText: {
+    fontSize: fontSizes.xs,
+    color: colors.info,
+    fontWeight: fontWeights.medium,
+    textAlign: 'center',
   },
   centered: {
     flex: 1,
