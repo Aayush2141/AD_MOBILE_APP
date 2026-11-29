@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, Text, StyleSheet, View } from 'react-native';
 import { DocumentType } from '../types/document';
 import {
